@@ -1,0 +1,40 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+.env.*
+
+# IDE settings
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# CatBoost temporary files
+catboost_info/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Original assessment datasets
+data/train_test.csv
+data/validation.csv
+data/validation_predictions_template.csv
+
+# Detailed predictions containing source data
+reports/test_predictions.csv
+reports/eda_output.txt
+reports/advanced_eda_output.txt
+
+# Original assessment documents
+ASSESSMENT_README.md
+freight-rate-ml-assessment-1-.pdf
