@@ -32,11 +32,8 @@ numerical_features = [
     "log_distance",
     "weight_tons",
     "ton_miles",
-    "month_sin",
-    "month_cos",
     "weekday_sin",
     "weekday_cos",
-    "day",
     "is_weekend"
 ]
 
@@ -45,10 +42,10 @@ feature_columns = (
 )
 
 
-# Train on January to September
+# Train on January to August
 train = df[df["date"] < "2025-10-01"]
 
-# Test on October
+# Validate on September
 test = df[df["date"] >= "2025-10-01"].copy()
 
 X_train = train[feature_columns]
@@ -58,7 +55,7 @@ X_test = test[feature_columns]
 y_test = test["posted_rate"]
 
 
-print("\n===== INDEPENDENT TEST SPLIT =====")
+print("\n===== CHRONOLOGICAL EVALUATION SPLIT =====")
 
 print("Training records:", len(train))
 print("Testing records:", len(test))
@@ -105,7 +102,7 @@ mape = mean_absolute_percentage_error(
 r2 = r2_score(y_test, predictions)
 
 
-print("\n===== INDEPENDENT TEST RESULTS =====")
+print("\n===== CHRONOLOGICAL EVALUATION RESULTS =====")
 
 print(f"MAE: ${mae:.2f}")
 print(f"RMSE: ${rmse:.2f}")
@@ -255,3 +252,4 @@ plt.close()
 
 
 print("\nEvaluation completed successfully!")
+

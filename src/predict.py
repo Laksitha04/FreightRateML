@@ -49,11 +49,8 @@ numerical_features = [
     "log_distance",
     "weight_tons",
     "ton_miles",
-    "month_sin",
-    "month_cos",
     "weekday_sin",
     "weekday_cos",
-    "day",
     "is_weekend"
 ]
 

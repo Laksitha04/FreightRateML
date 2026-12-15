@@ -1,3 +1,6 @@
+# Historical feature experiment using the original 15-feature configuration,
+# before temporal feature removal. Retained to reproduce the quote-signal
+# and absolute-weight comparison results.
 import pandas as pd
 import numpy as np
 

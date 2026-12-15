@@ -13,7 +13,7 @@ My focus was on realistic time-based validation, handling data quality issues an
 - Checked missing values, duplicate records and unusual freight rates.
 - Corrected negative weights using absolute values, treating them as likely sign errors.
 - Treated zero and missing weights as missing values.
-- Created distance, weight, ton-mile and cyclical calendar features.
+- Created distance, weight, ton-mile and cyclical calendar features; the final model retains only weekday-related calendar inputs.
 - Retained extreme freight rates to evaluate performance on the original data distribution.
 
 ## Validation strategy
@@ -24,10 +24,10 @@ I used a chronological split because the task involves predicting future freight
 |---|---:|---|
 | January–August | 38,477 | Training |
 | September | 4,670 | Model selection |
-| October | 4,853 | Test evaluation |
+| October | 4,853 | Development evaluation |
 | January–October | 48,000 | Final training |
 
-October was evaluated twice: once for the original model and again after the feature engineering improvements.
+September and October were reused for model selection and are not untouched holdouts. October evaluation trains on January–September (43,147 records).
 
 ## Initial model comparison
 
@@ -58,6 +58,15 @@ I therefore excluded it from the final model.
 
 Market index and geographical coordinates were excluded to maintain a common feature set across both prediction tasks. Their incremental contribution was not independently tested in my pipeline.
 
+## Temporal feature experiment
+
+Removing `month_sin`, `month_cos` and `day` while retaining weekday features improved both chronological evaluations at the same 1,486 iterations. This reduces reliance on month-specific patterns that may not generalize to November and December.
+
+| Period | Previous MAE | Final MAE | Previous MAPE | Final MAPE |
+|---|---:|---:|---:|---:|
+| September | $103.66 | $100.90 | 4.27% | 4.19% |
+| October | $117.24 | $105.27 | 5.50% | 4.97% |
+
 ## Final model
 
 CatBoostRegressor with:
@@ -67,26 +76,26 @@ CatBoostRegressor with:
 - Learning rate: 0.05
 - Loss function: MAE
 - Random seed: 42
-- Selected features: 15
+- Selected features: 12
 
-## October test results
+## Final chronological evaluation
 
-| Metric | Original model | Final model |
+| Metric | September | October |
 |---|---:|---:|
-| MAE | $119.83 | $117.24 |
-| RMSE | $651.77 | $650.61 |
-| MAPE | 5.73% | 5.50% |
-| R² | 0.8182 | 0.8188 |
+| MAE | $100.90 | $105.27 |
+| RMSE | $614.61 | $647.54 |
+| MAPE | 4.19% | 4.97% |
+| R² | 0.8372 | 0.8205 |
 
-The final model reduced October MAE by approximately 2.16%.
+Removing month and day features reduced October MAE by 10.21% relative to the preceding model.
 
-The median absolute error was $40.56, and 90% of predictions had an absolute error of approximately $141.85 or less.
+The median absolute error was $30.79, and 90% of October predictions had an absolute error of approximately $113.95 or less.
 
 ![Actual vs Predicted](reports/actual_vs_predicted.png)
 
 ## Feature importance
 
-Distance and log-distance account for approximately 88.31% of the model's feature importance. Equipment type and ton miles are the next most important features.
+Distance and log-distance account for approximately 85.34% of the October evaluation model's feature importance. Ton miles and equipment type are the next most important features.
 
 ![Feature Importance](reports/feature_importance.png)
 
@@ -94,11 +103,11 @@ Distance and log-distance account for approximately 88.31% of the model's featur
 
 The fixed shipment travels from Lexington to Fort Wayne, covering 360 miles with Dry Van equipment and a weight of 32,000 lbs.
 
-The predicted daily rates range from $803.53 to $822.80, showing recurring weekly fluctuations.
+The predicted daily rates range from $816.78 to $836.71. With only weekday-dependent inputs changing, predictions repeat exactly each week.
 
 ![December Forecast](scorer_results/candidate_december.png)
 
-These predictions reflect learned calendar patterns rather than observed December market rates.
+These predictions reflect learned weekday patterns rather than observed December market rates; holidays and longer-term trends are not explicitly modeled.
 
 ## Installation
 
@@ -134,6 +143,7 @@ data/december_chart_inputs.csv
 ```bash
 python src/test_features.py
 python src/experiment.py
+python src/temporal_validation.py
 python src/evaluate.py
 python src/predict.py
 ```
@@ -146,7 +156,7 @@ Additional exploratory analysis and initial model comparison scripts are availab
 python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
 ```
 
-The provided scorer successfully validated all 12,000 final predictions and 31 December predictions.
+The provided scorer successfully validated all 12,000 final predictions and 31 December predictions. Final shipment predictions range from $165.09 to $6,797.69 (mean $2,356.46), with zero missing predictions.
 
 Official validation metrics are calculated separately by Spotter.
 
@@ -163,7 +173,7 @@ Official validation metrics are calculated separately by Spotter.
 
 The model predicts typical shipments reasonably well but struggles with rare, exceptionally high freight rates. The large errors on these shipments explain the difference between MAE and RMSE.
 
-The model also lacks external market information, and the limited historical period restricts its ability to learn annual seasonality. The selected iteration count is close to the experimental upper limit of 1500.
+The model also lacks external market information, and the limited historical period restricts its ability to learn annual seasonality. The 1,486 iterations were retained from the earlier experiment without retuning after temporal feature removal. Earlier model comparison scripts and tables represent development-stage configurations.
 
 ## Assessment report
 
