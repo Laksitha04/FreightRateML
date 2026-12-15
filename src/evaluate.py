@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -72,7 +72,7 @@ print("Testing end:", test["date"].max())
 
 # Train optimized model
 model = CatBoostRegressor(
-    iterations=1083,
+    iterations=1486,
     depth=6,
     learning_rate=0.05,
     loss_function="MAE",

@@ -1,180 +1,114 @@
-# FreightRateML — Freight Rate Prediction
+# FreightRateML
 
-Machine Learning Engineer Assessment for Spotter.
+Spotter — Machine Learning Engineer Assessment
 
-## Project Overview
+## Overview
 
-FreightRateML is a machine learning solution designed to predict freight transportation rates using historical shipment data, geographical route information, equipment types, shipment weight, distance and temporal features.
+I built a freight rate prediction model using 48,000 historical shipment records to predict rates for 12,000 unseen shipments and generate a daily forecast for December 2025.
 
-The project uses CatBoost regression with chronological validation to simulate real-world freight rate forecasting.
+My focus was on realistic time-based validation, handling data quality issues and selecting features based on experimental results.
 
-## Objectives
+## Data and preprocessing
 
-- Analyze historical freight transportation data.
-- Identify and handle missing and invalid values.
-- Develop meaningful predictive features.
-- Compare multiple machine learning algorithms.
-- Optimize model performance.
-- Generate predictions for 12,000 unseen shipments.
-- Forecast daily freight rates for a fixed shipment throughout December 2025.
+- Checked missing values, duplicate records and unusual freight rates.
+- Corrected negative weights using absolute values, treating them as likely sign errors.
+- Treated zero and missing weights as missing values.
+- Created distance, weight, ton-mile and cyclical calendar features.
+- Retained extreme freight rates to evaluate performance on the original data distribution.
 
-## Technology Stack
+## Validation strategy
 
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- CatBoost
-- Matplotlib
-
-## Dataset Overview
-
-| Dataset | Records | Period |
-|---|---:|---|
-| Labeled training data | 48,000 | January–October 2025 |
-| Unlabeled validation data | 12,000 | November–December 2025 |
-| Fixed December forecast | 31 | December 2025 |
-
-## Data Preprocessing
-
-- Converted dates into datetime format.
-- Identified missing and negative shipment weights.
-- Converted invalid weights into missing values.
-- Created missing-weight indicators.
-- Checked duplicate load identifiers.
-- Retained extreme target values for realistic evaluation.
-
-## Feature Engineering
-
-Engineered features include:
-
-- Log-transformed distance
-- Weight in tons
-- Ton miles
-- Route identifiers
-- Day of the week
-- Weekend indicators
-- Cyclical month encoding
-- Cyclical weekday encoding
-- Missing-weight indicators
-
-The final model uses 15 selected features available across both prediction datasets.
-
-## Validation Strategy
-
-A chronological split was used instead of random splitting to better represent future freight rate prediction.
+I used a chronological split because the task involves predicting future freight rates.
 
 | Period | Records | Purpose |
 |---|---:|---|
-| January–August | 38,477 | Initial training |
-| September | 4,670 | Model selection and optimization |
-| October | 4,853 | Independent testing |
-| January–October | 48,000 | Final model training |
+| January–August | 38,477 | Training |
+| September | 4,670 | Model selection |
+| October | 4,853 | Test evaluation |
+| January–October | 48,000 | Final training |
 
-## Model Comparison
+October was evaluated twice: once for the original model and again after the feature engineering improvements.
 
-September internal validation results:
+## Initial model comparison
 
-| Model | MAE ($) | RMSE ($) | MAPE | R² |
-|---|---:|---:|---:|---:|
-| Median Baseline | 1151.11 | 1570.08 | 67.81% | -0.0623 |
-| Ridge Regression | 139.88 | 622.91 | 7.39% | 0.8328 |
-| Random Forest | 138.66 | 622.25 | 6.03% | 0.8331 |
-| CatBoost | 117.70 | 613.26 | 5.32% | 0.8379 |
-| Optimized CatBoost MAE | 105.10 | 617.40 | 4.35% | 0.8357 |
+September validation results before the final feature engineering changes:
 
-The optimized CatBoost model achieved approximately 90.87% lower MAE than the median baseline.
+| Model | MAE ($) | MAPE |
+|---|---:|---:|
+| Median baseline | 1151.11 | 67.81% |
+| Ridge Regression | 139.88 | 7.39% |
+| Random Forest | 138.66 | 6.03% |
+| CatBoost (RMSE loss) | 117.70 | 5.32% |
+| CatBoost (MAE loss) | 105.10 | 4.35% |
 
-## Final Model Configuration
+## Feature experiments
 
-| Parameter | Value |
-|---|---|
-| Algorithm | CatBoostRegressor |
-| Iterations | 1083 |
-| Depth | 6 |
-| Learning rate | 0.05 |
-| Loss function | MAE |
-| Random seed | 42 |
+I tested whether adding `quote_signal` and correcting negative weights improved the selected CatBoost model.
 
-## Independent Test Performance
+| Experiment | MAE ($) | MAPE |
+|---|---:|---:|
+| Original model | 105.10 | 4.35% |
+| Quote signal | 110.43 | 4.92% |
+| Quote signal + absolute weight | 107.73 | 4.55% |
+| **Absolute weight only** | **103.66** | **4.27%** |
 
-The selected model was trained on January–September data and evaluated on unseen October shipments.
+Although `quote_signal` is available in the main validation dataset, adding it did not improve September MAE in these experiments. It is also unavailable in the fixed December inputs.
 
-| Metric | Result |
-|---|---:|
-| MAE | $119.83 |
-| RMSE | $651.77 |
-| MAPE | 5.73% |
-| R² | 0.8182 |
-| Median absolute error | $41.50 |
-| 90th percentile absolute error | $147.83 |
+I therefore excluded it from the final model.
 
-These results represent internal historical testing, not Spotter's official validation score.
+Market index and geographical coordinates were excluded to maintain a common feature set across both prediction tasks. Their incremental contribution was not independently tested in my pipeline.
 
-## Actual vs Predicted Freight Rates
+## Final model
+
+CatBoostRegressor with:
+
+- Iterations: 1486
+- Depth: 6
+- Learning rate: 0.05
+- Loss function: MAE
+- Random seed: 42
+- Selected features: 15
+
+## October test results
+
+| Metric | Original model | Final model |
+|---|---:|---:|
+| MAE | $119.83 | $117.24 |
+| RMSE | $651.77 | $650.61 |
+| MAPE | 5.73% | 5.50% |
+| R² | 0.8182 | 0.8188 |
+
+The final model reduced October MAE by approximately 2.16%.
+
+The median absolute error was $40.56, and 90% of predictions had an absolute error of approximately $141.85 or less.
 
 ![Actual vs Predicted](reports/actual_vs_predicted.png)
 
-## Feature Importance
+## Feature importance
+
+Distance and log-distance account for approximately 88.31% of the model's feature importance. Equipment type and ton miles are the next most important features.
 
 ![Feature Importance](reports/feature_importance.png)
 
-Distance and log-transformed distance collectively account for approximately 88.92% of the model's feature importance.
+## December forecast
 
-## December 2025 Forecast
+The fixed shipment travels from Lexington to Fort Wayne, covering 360 miles with Dry Van equipment and a weight of 32,000 lbs.
 
-Fixed shipment configuration:
-
-- Pickup: Lexington
-- Delivery: Fort Wayne
-- Distance: 360 miles
-- Equipment: Dry Van
-- Weight: 32,000 lbs
+The predicted daily rates range from $803.53 to $822.80, showing recurring weekly fluctuations.
 
 ![December Forecast](scorer_results/candidate_december.png)
 
-The predicted freight rates range from $821.04 to $843.91, with recurring weekly fluctuations.
-
-## Project Structure
-
-```text
-FreightRateML/
-├── data/
-├── models/
-│   └── freight_rate_model.cbm
-├── reports/
-│   ├── actual_vs_predicted.png
-│   ├── feature_importance.png
-│   ├── model_comparison.csv
-│   ├── optimization_results.csv
-│   ├── test_metrics.csv
-│   └── Spotter_Freight_Rate_Report.pdf
-├── scorer_results/
-│   └── candidate_december.png
-├── src/
-│   ├── eda.py
-│   ├── advanced_eda.py
-│   ├── features.py
-│   ├── test_features.py
-│   ├── train.py
-│   ├── optimize.py
-│   ├── evaluate.py
-│   └── predict.py
-├── requirements.txt
-├── score.py
-├── validation_predictions.csv
-└── README.md
-```
+These predictions reflect learned calendar patterns rather than observed December market rates.
 
 ## Installation
 
-Python 3.13 was used during development.
+Python 3.13 was used for development.
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment on Windows:
+Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -186,41 +120,54 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Place the original assessment datasets in the `data/` directory using the filenames expected by the scripts.
+The original assessment datasets are not included in this repository. Place the supplied files in the `data/` directory:
 
-## Reproduce Results
+```text
+data/train_test.csv
+data/validation.csv
+data/validation_predictions_template.csv
+data/december_chart_inputs.csv
+```
 
-Run the following commands from the project root:
+## Run the final pipeline
 
 ```bash
-python src/eda.py
-python src/advanced_eda.py
 python src/test_features.py
-python src/train.py
-python src/optimize.py
+python src/experiment.py
 python src/evaluate.py
 python src/predict.py
 ```
 
-## Submission Verification
+Additional exploratory analysis and initial model comparison scripts are available in `src/`.
+
+## Verify predictions
 
 ```bash
 python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
 ```
 
-The provided scorer checks submission compliance and generates the required December chart. Official validation accuracy is calculated separately by Spotter.
+The provided scorer successfully validated all 12,000 final predictions and 31 December predictions.
 
-## Model Limitations
+Official validation metrics are calculated separately by Spotter.
 
-- Rare, exceptionally expensive shipments produce substantial prediction errors.
-- The model does not use external real-time freight market information.
-- Market index and quote signal were excluded to maintain consistent feature availability across prediction datasets.
-- The December forecast represents learned historical patterns rather than verified future market movements.
-- Additional historical data could improve seasonal modeling.
+## Deliverables
 
-## Assessment Report
+- `validation_predictions.csv` — Final shipment predictions.
+- `models/freight_rate_model.cbm` — Trained CatBoost model.
+- `data/december_chart_inputs.csv` — December predictions.
+- `scorer_results/candidate_december.png` — Required December chart.
+- `reports/` — Evaluation results, charts and assessment report.
+- `src/` — Python implementation.
 
-[Download the detailed assessment report](reports/Spotter_Freight_Rate_Report.pdf)
+## Limitations
+
+The model predicts typical shipments reasonably well but struggles with rare, exceptionally high freight rates. The large errors on these shipments explain the difference between MAE and RMSE.
+
+The model also lacks external market information, and the limited historical period restricts its ability to learn annual seasonality. The selected iteration count is close to the experimental upper limit of 1500.
+
+## Assessment report
+
+[View the detailed PDF report](reports/Spotter_Freight_Rate_Report.pdf)
 
 ## Author
 
@@ -229,5 +176,3 @@ The provided scorer checks submission compliance and generates the required Dece
 KPR Institute of Engineering and Technology (KPRIET)
 
 Roll Number: 24CS105
-
-Developed for the Spotter Machine Learning Engineer Assessment.

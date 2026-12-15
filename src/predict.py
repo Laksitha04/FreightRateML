@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import numpy as np
 
 from pathlib import Path
@@ -81,7 +81,7 @@ print("December records:", len(X_december))
 
 # Final optimized model
 model = CatBoostRegressor(
-    iterations=1083,
+    iterations=1486,
     depth=6,
     learning_rate=0.05,
     loss_function="MAE",

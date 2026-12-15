@@ -9,11 +9,15 @@ def create_features(df):
     # Convert date
     df["date"] = pd.to_datetime(df["date"])
 
-    # Clean weight
+    # Correct likely sign errors in shipment weights
+    df["weight"] = df["weight"].abs()
+
+    # Identify missing and zero weights
     df["weight_missing"] = (
         df["weight"].isna() | (df["weight"] <= 0)
-    ).astype(int)
+        ).astype(int)
 
+    # Treat zero weights as missing
     df.loc[df["weight"] <= 0, "weight"] = np.nan
 
     # Route feature
